@@ -105,9 +105,10 @@ def main():
         # Stream the response
         print("Answer: ", end="", flush=True)
         for chunk in chat_client.complete_streaming_chat(messages):
-            content = chunk.choices[0].delta.content
-            if content:
-                print(content, end="", flush=True)
+            if chunk.choices:
+                content = chunk.choices[0].delta.content
+                if content:
+                    print(content, end="", flush=True)
         print("\n")
 
     # Clean up
