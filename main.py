@@ -52,6 +52,69 @@ def main():
     doc_embeddings = [item.embedding for item in response.data]
     print(f"Indexed {len(doc_embeddings)} documents.")
 
+    # Load the chat model
+    chat_model = manager.catalog.get_model("qwen2.5-0.5b")
+    chat_model.download(
+        lambda p: print(f"\rDownloading chat model: {p:.1f}%", end="", flush=True)
+    )
+    print()
+    chat_model.load()
+    chat_client = chat_model.get_chat_client()
+
+    print("\nModels loaded. Ready for questions.")
+    print("\nThe knowledge base contains information about:")
+    print("  - Foundry Local features and architecture")
+    print("  - Supported programming languages")
+    print("  - Embedding models and vector search")
+    print("  - ONNX Runtime inference")
+    print("  - The model catalog")
+    print("  - RAG and chat completions")
+    print("\nExample questions:")
+    print('  "What programming languages does the SDK support?"')
+    print('  "How does Foundry Local run models?"')
+    print('  "What is retrieval-augmented generation?"')
+    print('\nType "quit" to exit.\n')
+
+    # Interactive query loop
+    while True:
+        query = input("Question: ").strip()
+        if not query or query.lower() == "quit":
+            break
+
+        # Embed the query
+        query_response = embedding_client.generate_embedding(query)
+        query_embedding = query_response.data[0].embedding
+
+        # Retrieve the most relevant documents
+        results = find_relevant(query_embedding, doc_embeddings, top_k=2)
+        context = "\n".join(f"- {documents[i]}" for i, _ in results)
+
+        # Build the prompt with retrieved context
+        messages = [
+            {
+                "role": "system",
+                "content": (
+                    "Answer the user's question using only the provided context. "
+                    "If the context doesn't contain enough information, say so.\n\n"
+                    f"Context:\n{context}"
+                ),
+            },
+            {"role": "user", "content": query},
+        ]
+
+        # Stream the response
+        print("Answer: ", end="", flush=True)
+        for chunk in chat_client.complete_streaming_chat(messages):
+            content = chunk.choices[0].delta.content
+            if content:
+                print(content, end="", flush=True)
+        print("\n")
+
+    # Clean up
+    embedding_model.unload()
+    chat_model.unload()
+    print("Models unloaded. Done!")
+
 
 if __name__ == "__main__":
     main()
