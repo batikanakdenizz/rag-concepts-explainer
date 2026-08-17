@@ -1,3 +1,4 @@
+import math
 from foundry_local_sdk import Configuration, FoundryLocalManager
 
 # Knowledge base
@@ -11,6 +12,24 @@ documents = [
     "Vector similarity search finds documents that are semantically close to a query.",
     "Chat completions generate natural language responses from a prompt and context.",
 ]
+
+
+def cosine_similarity(a, b):
+    """Compute cosine similarity between two vectors."""
+    dot = sum(x * y for x, y in zip(a, b))
+    norm_a = math.sqrt(sum(x * x for x in a))
+    norm_b = math.sqrt(sum(x * x for x in b))
+    return dot / (norm_a * norm_b) if norm_a and norm_b else 0.0
+
+
+def find_relevant(query_embedding, doc_embeddings, top_k=2):
+    """Return the indices and scores of the top-k most similar documents."""
+    scores = []
+    for i, doc_emb in enumerate(doc_embeddings):
+        score = cosine_similarity(query_embedding, doc_emb)
+        scores.append((i, score))
+    scores.sort(key=lambda x: x[1], reverse=True)
+    return scores[:top_k]
 
 
 def main():
