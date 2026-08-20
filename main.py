@@ -21,19 +21,6 @@ def load_chunks_from_database():
     return contents, embeddings, sources
 
 
-# Knowledge base
-documents = [
-    "Foundry Local runs AI models directly on your device without cloud connectivity.",
-    "The Foundry Local SDK supports Python, C#, JavaScript, and Rust.",
-    "Embedding models convert text into numerical vectors for similarity search.",
-    "Foundry Local uses ONNX Runtime for efficient model inference on CPUs and GPUs.",
-    "The model catalog provides pre-optimized models that you can download and run locally.",
-    "Retrieval-augmented generation grounds model responses in your own data.",
-    "Vector similarity search finds documents that are semantically close to a query.",
-    "Chat completions generate natural language responses from a prompt and context.",
-]
-
-
 def cosine_similarity(a, b):
     """Compute cosine similarity between two vectors."""
     dot = sum(x * y for x, y in zip(a, b))
@@ -58,7 +45,7 @@ def main():
     FoundryLocalManager.initialize(config)
     manager = FoundryLocalManager.instance
 
-    # Load the embedding model
+    # Load the embedding model (used to embed incoming questions)
     embedding_model = manager.catalog.get_model("qwen3-embedding-0.6b")
     embedding_model.download(
         lambda p: print(f"\rDownloading embedding model: {p:.1f}%", end="", flush=True)
@@ -67,10 +54,9 @@ def main():
     embedding_model.load()
     embedding_client = embedding_model.get_embedding_client()
 
-    # Embed all documents
-    response = embedding_client.generate_embeddings(documents)
-    doc_embeddings = [item.embedding for item in response.data]
-    print(f"Indexed {len(doc_embeddings)} documents.")
+    # Load pre-computed chunks and embeddings from the database
+    documents, doc_embeddings, sources = load_chunks_from_database()
+    print(f"Loaded {len(documents)} chunks from '{DATABASE_FILE}'.")
 
     # Load the chat model
     chat_model = manager.catalog.get_model("qwen2.5-0.5b")
@@ -83,16 +69,14 @@ def main():
 
     print("\nModels loaded. Ready for questions.")
     print("\nThe knowledge base contains information about:")
-    print("  - Foundry Local features and architecture")
-    print("  - Supported programming languages")
-    print("  - Embedding models and vector search")
-    print("  - ONNX Runtime inference")
-    print("  - The model catalog")
-    print("  - RAG and chat completions")
+    print("  - What retrieval-augmented generation (RAG) is and how it works")
+    print("  - What Foundry Local is and how on-device AI works")
+    print("  - How embeddings and vector search work")
+    print("  - Prompt engineering basics")
     print("\nExample questions:")
-    print('  "What programming languages does the SDK support?"')
-    print('  "How does Foundry Local run models?"')
     print('  "What is retrieval-augmented generation?"')
+    print('  "What is Foundry Local?"')
+    print('  "How does embedding-based search work?"')
     print('\nType "quit" to exit.\n')
 
     # Interactive query loop
@@ -107,7 +91,7 @@ def main():
 
         # Retrieve the most relevant documents
         results = find_relevant(query_embedding, doc_embeddings, top_k=2)
-        context = "\n".join(f"- {documents[i]}" for i, _ in results)
+        context = "\n".join(f"- ({sources[i]}) {documents[i]}" for i, _ in results)
 
         # Build the prompt with retrieved context
         messages = [
