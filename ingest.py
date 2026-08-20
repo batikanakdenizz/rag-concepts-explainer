@@ -16,6 +16,7 @@ CREATE TABLE IF NOT EXISTS CHUNK (
 );
 """
 
+DELETE_ALL_CHUNKS_SQL = "DELETE FROM CHUNK"
 INSERT_CHUNK_SQL = "INSERT INTO CHUNK (Content, Embedding, Source) VALUES (?, ?, ?)"
 
 
@@ -63,6 +64,9 @@ def save_chunks(chunks):
 
     conn = sqlite3.connect(DATABASE_FILE)
     cursor = conn.cursor()
+
+    # Clear old rows first so re-running this script doesn't duplicate chunks.
+    cursor.execute(DELETE_ALL_CHUNKS_SQL)
 
     # zip pairs each chunk with its embedding by position, since generate_embeddings
     # returns vectors in the same order the text was sent in.
