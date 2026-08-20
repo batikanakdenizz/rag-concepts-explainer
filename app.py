@@ -14,16 +14,15 @@ st.set_page_config(page_title="RAG, Explained", page_icon="✨", layout="centere
 
 CUSTOM_CSS = """
 <style>
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Space+Grotesk:wght@500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 
 html, body, [class*="css"] {
-    font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
 .stApp {
     background:
-        radial-gradient(circle at 50% -10%, rgba(59,130,246,0.14), transparent 45%),
-        radial-gradient(circle at 100% 100%, rgba(96,165,250,0.05), transparent 50%),
+        radial-gradient(circle at 50% -10%, rgba(255,255,255,0.06), transparent 45%),
         #0A0A0B;
 }
 
@@ -43,9 +42,8 @@ html, body, [class*="css"] {
 }
 
 h1 {
-    font-family: 'Space Grotesk', -apple-system, sans-serif !important;
-    font-weight: 700 !important;
-    font-size: 2.9rem !important;
+    font-weight: 800 !important;
+    font-size: 2.75rem !important;
     letter-spacing: -0.03em !important;
     text-align: center;
     background: linear-gradient(135deg, #FAFAFA 0%, #A1A1AA 100%);
@@ -83,10 +81,10 @@ h1 {
 }
 
 .stButton button:hover {
-    border-color: #60A5FA;
-    color: #60A5FA;
+    border-color: rgba(255, 255, 255, 0.4);
+    color: #FAFAFA;
     transform: translateY(-2px);
-    box-shadow: 0 4px 14px rgba(59,130,246,0.25), 0 14px 28px rgba(59,130,246,0.15);
+    box-shadow: 0 4px 14px rgba(255,255,255,0.08), 0 14px 28px rgba(0,0,0,0.35);
 }
 
 [data-testid="stTextInput"] input {
@@ -99,24 +97,24 @@ h1 {
 }
 
 [data-testid="stTextInput"] input:focus {
-    border-color: #3B82F6 !important;
-    box-shadow: 0 0 0 3px rgba(59,130,246,0.25) !important;
+    border-color: rgba(255, 255, 255, 0.5) !important;
+    box-shadow: 0 0 0 3px rgba(255,255,255,0.10) !important;
 }
 
 [data-testid="stFormSubmitButton"] button {
-    background: linear-gradient(135deg, #3B82F6 0%, #2563EB 100%) !important;
-    color: #FFFFFF !important;
+    background: #FAFAFA !important;
+    color: #0A0A0B !important;
     border: none !important;
     border-radius: 14px !important;
-    font-weight: 600 !important;
-    box-shadow: 0 4px 18px rgba(59,130,246,0.35) !important;
+    font-weight: 700 !important;
+    box-shadow: 0 4px 18px rgba(0,0,0,0.35) !important;
 }
 
 [data-testid="stFormSubmitButton"] button:hover {
-    background: linear-gradient(135deg, #60A5FA 0%, #3B82F6 100%) !important;
-    color: #FFFFFF !important;
+    background: #FFFFFF !important;
+    color: #0A0A0B !important;
     transform: translateY(-2px);
-    box-shadow: 0 6px 22px rgba(59,130,246,0.45) !important;
+    box-shadow: 0 6px 22px rgba(255,255,255,0.15) !important;
 }
 </style>
 """
