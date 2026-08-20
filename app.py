@@ -14,49 +14,108 @@ st.set_page_config(page_title="RAG, Explained", page_icon="✨", layout="centere
 
 CUSTOM_CSS = """
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 
 html, body, [class*="css"] {
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
 .stApp {
-    background-color: #F8FAFC;
+    background:
+        radial-gradient(circle at 50% -10%, rgba(59,130,246,0.22), transparent 45%),
+        radial-gradient(circle at 100% 100%, rgba(96,165,250,0.08), transparent 50%),
+        #0B0F19;
 }
 
-#MainMenu, footer, header {visibility: hidden;}
+#MainMenu, footer {visibility: hidden;}
+
+[data-testid="stHeader"] {
+    background: transparent;
+}
+
+[data-testid="stToolbar"] {
+    visibility: hidden;
+}
+
+.block-container {
+    padding-top: 3rem;
+    max-width: 720px;
+}
 
 h1 {
-    font-weight: 700;
-    color: #1E293B;
-    letter-spacing: -0.02em;
+    font-weight: 800 !important;
+    font-size: 2.75rem !important;
+    letter-spacing: -0.03em !important;
+    text-align: center;
+    background: linear-gradient(135deg, #F8FAFC 0%, #60A5FA 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
 }
 
 [data-testid="stCaptionContainer"] {
-    color: #64748B;
+    text-align: center;
+    color: #94A3B8;
+    font-size: 1.05rem;
+    max-width: 520px;
+    margin: 0 auto 2.5rem auto;
 }
 
 .stChatMessage {
-    background-color: #FFFFFF;
-    border: 1px solid #E2E8F0;
-    border-radius: 16px;
-}
-
-[data-testid="stChatInput"] textarea {
-    border-radius: 12px;
+    background-color: #141A2A;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 20px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.35), 0 16px 36px rgba(59,130,246,0.10);
+    padding: 0.25rem 0.5rem;
+    margin-bottom: 0.75rem;
 }
 
 .stButton button {
-    background-color: #FFFFFF;
-    border: 1px solid #E2E8F0;
-    border-radius: 10px;
-    color: #1E293B;
-    transition: border-color 200ms ease, color 200ms ease;
+    background-color: #141A2A;
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    border-radius: 14px;
+    color: #CBD5E1;
+    font-weight: 500;
+    padding: 0.6rem 1rem;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.3);
+    transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease, color 180ms ease;
 }
 
 .stButton button:hover {
-    border-color: #2563EB;
-    color: #2563EB;
+    border-color: #60A5FA;
+    color: #60A5FA;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 14px rgba(59,130,246,0.25), 0 14px 28px rgba(59,130,246,0.15);
+}
+
+[data-testid="stTextInput"] input {
+    background-color: #141A2A !important;
+    color: #E2E8F0 !important;
+    border-radius: 14px !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    padding: 0.85rem 1.1rem !important;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.3);
+}
+
+[data-testid="stTextInput"] input:focus {
+    border-color: #3B82F6 !important;
+    box-shadow: 0 0 0 3px rgba(59,130,246,0.25) !important;
+}
+
+[data-testid="stFormSubmitButton"] button {
+    background: linear-gradient(135deg, #3B82F6 0%, #2563EB 100%) !important;
+    color: #FFFFFF !important;
+    border: none !important;
+    border-radius: 14px !important;
+    font-weight: 600 !important;
+    box-shadow: 0 4px 18px rgba(59,130,246,0.35) !important;
+}
+
+[data-testid="stFormSubmitButton"] button:hover {
+    background: linear-gradient(135deg, #60A5FA 0%, #3B82F6 100%) !important;
+    color: #FFFFFF !important;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 22px rgba(59,130,246,0.45) !important;
 }
 </style>
 """
@@ -93,7 +152,7 @@ if not st.session_state.messages:
     st.write("Try asking:")
     columns = st.columns(len(EXAMPLE_QUESTIONS))
     for column, question in zip(columns, EXAMPLE_QUESTIONS):
-        if column.button(question):
+        if column.button(question, use_container_width=True):
             st.session_state.pending_question = question
 
 for message in st.session_state.messages:
@@ -102,7 +161,22 @@ for message in st.session_state.messages:
         if message.get("sources"):
             st.caption("Sources: " + ", ".join(message["sources"]))
 
-query = st.chat_input("Ask a question…") or st.session_state.pop("pending_question", None)
+with st.form("ask_form", clear_on_submit=True):
+    input_col, button_col = st.columns([5, 1])
+    with input_col:
+        typed_question = st.text_input(
+            "Ask a question",
+            placeholder="Ask a question…",
+            label_visibility="collapsed",
+        )
+    with button_col:
+        asked = st.form_submit_button("Ask", use_container_width=True)
+
+query = None
+if asked and typed_question.strip():
+    query = typed_question.strip()
+elif "pending_question" in st.session_state:
+    query = st.session_state.pop("pending_question")
 
 if query:
     st.session_state.messages.append({"role": "user", "content": query})
@@ -115,7 +189,7 @@ if query:
     results = find_relevant(query_embedding, doc_embeddings, top_k=2)
     context = build_context(documents, sources, results)
     messages = build_messages(query, context)
-    used_sources = [sources[i] for i, _ in results]
+    used_sources = list(dict.fromkeys(sources[i] for i, _ in results))
 
     def stream_answer():
         for chunk in chat_client.complete_streaming_chat(messages):
@@ -131,3 +205,4 @@ if query:
     st.session_state.messages.append(
         {"role": "assistant", "content": answer, "sources": used_sources}
     )
+    st.rerun()
