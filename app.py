@@ -14,10 +14,10 @@ st.set_page_config(page_title="RAG, Explained", page_icon="✨", layout="centere
 
 CUSTOM_CSS = """
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Space+Grotesk:wght@500;600;700&display=swap');
 
 html, body, [class*="css"] {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
 .stApp {
@@ -43,11 +43,12 @@ html, body, [class*="css"] {
 }
 
 h1 {
-    font-weight: 800 !important;
-    font-size: 2.75rem !important;
+    font-family: 'Space Grotesk', -apple-system, sans-serif !important;
+    font-weight: 700 !important;
+    font-size: 2.9rem !important;
     letter-spacing: -0.03em !important;
     text-align: center;
-    background: linear-gradient(135deg, #F8FAFC 0%, #60A5FA 100%);
+    background: linear-gradient(135deg, #FAFAFA 0%, #A1A1AA 100%);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;
