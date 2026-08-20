@@ -2,10 +2,9 @@ import json
 import os
 import sqlite3
 
-from foundry_local_sdk import Configuration, FoundryLocalManager
+from rag_core import DATABASE_FILE, initialize_manager, load_embedding_model
 
 DATA_FOLDER = "data"
-DATABASE_FILE = "chunk_database.db"
 
 CREATE_TABLE_SQL = """
 CREATE TABLE IF NOT EXISTS CHUNK (
@@ -45,18 +44,12 @@ def save_chunks(chunks):
     # Only the text is sent for embedding; the source tag is reattached after.
     contents = [content for content, _ in chunks]
 
-    # Same Foundry Local setup as main.py: start the SDK, load the embedding model.
-    config = Configuration(app_name="foundry_local_rag")
-    FoundryLocalManager.initialize(config)
-    manager = FoundryLocalManager.instance
-
-    embedding_model = manager.catalog.get_model("qwen3-embedding-0.6b")
-    embedding_model.download(
-        lambda p: print(f"\rDownloading embedding model: {p:.1f}%", end="", flush=True)
+    manager = initialize_manager()
+    embedding_model, embedding_client = load_embedding_model(
+        manager,
+        on_progress=lambda p: print(f"\rDownloading embedding model: {p:.1f}%", end="", flush=True),
     )
     print()
-    embedding_model.load()
-    embedding_client = embedding_model.get_embedding_client()
 
     # Batch call: embed every chunk in one request instead of one call per chunk.
     response = embedding_client.generate_embeddings(contents)
