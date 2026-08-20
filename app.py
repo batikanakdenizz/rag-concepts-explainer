@@ -22,9 +22,9 @@ html, body, [class*="css"] {
 
 .stApp {
     background:
-        radial-gradient(circle at 50% -10%, rgba(59,130,246,0.22), transparent 45%),
-        radial-gradient(circle at 100% 100%, rgba(96,165,250,0.08), transparent 50%),
-        #0B0F19;
+        radial-gradient(circle at 50% -10%, rgba(59,130,246,0.14), transparent 45%),
+        radial-gradient(circle at 100% 100%, rgba(96,165,250,0.05), transparent 50%),
+        #0A0A0B;
 }
 
 #MainMenu, footer {visibility: hidden;}
@@ -55,26 +55,26 @@ h1 {
 
 [data-testid="stCaptionContainer"] {
     text-align: center;
-    color: #94A3B8;
+    color: #A1A1AA;
     font-size: 1.05rem;
     max-width: 520px;
     margin: 0 auto 2.5rem auto;
 }
 
 .stChatMessage {
-    background-color: #141A2A;
+    background-color: #18181B;
     border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 20px;
-    box-shadow: 0 1px 2px rgba(0,0,0,0.35), 0 16px 36px rgba(59,130,246,0.10);
+    box-shadow: 0 1px 2px rgba(0,0,0,0.4), 0 16px 36px rgba(0,0,0,0.25);
     padding: 0.25rem 0.5rem;
     margin-bottom: 0.75rem;
 }
 
 .stButton button {
-    background-color: #141A2A;
+    background-color: #18181B;
     border: 1px solid rgba(255, 255, 255, 0.10);
     border-radius: 14px;
-    color: #CBD5E1;
+    color: #D4D4D8;
     font-weight: 500;
     padding: 0.6rem 1rem;
     box-shadow: 0 1px 2px rgba(0,0,0,0.3);
@@ -89,8 +89,8 @@ h1 {
 }
 
 [data-testid="stTextInput"] input {
-    background-color: #141A2A !important;
-    color: #E2E8F0 !important;
+    background-color: #18181B !important;
+    color: #E4E4E7 !important;
     border-radius: 14px !important;
     border: 1px solid rgba(255, 255, 255, 0.12) !important;
     padding: 0.85rem 1.1rem !important;
