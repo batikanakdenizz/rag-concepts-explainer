@@ -1,5 +1,25 @@
+import json
 import math
+import sqlite3
+
 from foundry_local_sdk import Configuration, FoundryLocalManager
+
+DATABASE_FILE = "chunk_database.db"
+
+
+def load_chunks_from_database():
+    """Load pre-computed chunks and embeddings from the SQLite database."""
+    conn = sqlite3.connect(DATABASE_FILE)
+    cursor = conn.cursor()
+    cursor.execute("SELECT Content, Embedding, Source FROM CHUNK")
+    rows = cursor.fetchall()
+    conn.close()
+
+    contents = [row[0] for row in rows]
+    embeddings = [json.loads(row[1]) for row in rows]
+    sources = [row[2] for row in rows]
+    return contents, embeddings, sources
+
 
 # Knowledge base
 documents = [
@@ -115,7 +135,6 @@ def main():
     embedding_model.unload()
     chat_model.unload()
     print("Models unloaded. Done!")
-
 
 if __name__ == "__main__":
     main()
