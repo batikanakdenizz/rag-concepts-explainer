@@ -1,6 +1,8 @@
 import json
 import math
+import os
 import sqlite3
+import sys
 
 from foundry_local_sdk import Configuration, FoundryLocalManager
 
@@ -9,6 +11,11 @@ DATABASE_FILE = "chunk_database.db"
 
 def load_chunks_from_database():
     """Load pre-computed chunks and embeddings from the SQLite database."""
+    if not os.path.exists(DATABASE_FILE):
+        sys.exit(
+            f"'{DATABASE_FILE}' not found. Run 'python ingest.py' first to build the knowledge base."
+        )
+
     conn = sqlite3.connect(DATABASE_FILE)
     cursor = conn.cursor()
     cursor.execute("SELECT Content, Embedding, Source FROM CHUNK")
