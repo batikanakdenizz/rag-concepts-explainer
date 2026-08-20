@@ -87,34 +87,37 @@ h1 {
     box-shadow: 0 4px 14px rgba(255,255,255,0.08), 0 14px 28px rgba(0,0,0,0.35);
 }
 
-[data-testid="stTextInput"] input {
-    background-color: #18181B !important;
-    color: #E4E4E7 !important;
-    border-radius: 14px !important;
-    border: 1px solid rgba(255, 255, 255, 0.12) !important;
-    padding: 0.85rem 1.1rem !important;
-    box-shadow: 0 1px 2px rgba(0,0,0,0.3);
+[data-testid="stBottom"] > div {
+    background: linear-gradient(180deg, transparent 0%, #0A0A0B 40%);
 }
 
-[data-testid="stTextInput"] input:focus {
+[data-testid="stBottomBlockContainer"] {
+    max-width: 720px;
+}
+
+[data-testid="stChatInput"] {
+    background-color: #18181B !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    border-radius: 16px !important;
+    box-shadow: 0 4px 18px rgba(0,0,0,0.35) !important;
+}
+
+[data-testid="stChatInput"] textarea {
+    color: #E4E4E7 !important;
+}
+
+[data-testid="stChatInput"]:focus-within {
     border-color: rgba(255, 255, 255, 0.5) !important;
     box-shadow: 0 0 0 3px rgba(255,255,255,0.10) !important;
 }
 
-[data-testid="stFormSubmitButton"] button {
-    background: #FAFAFA !important;
-    color: #0A0A0B !important;
-    border: none !important;
-    border-radius: 14px !important;
-    font-weight: 700 !important;
-    box-shadow: 0 4px 18px rgba(0,0,0,0.35) !important;
+[data-testid="stChatInputSubmitButton"] {
+    background-color: #FAFAFA !important;
+    border-radius: 10px !important;
 }
 
-[data-testid="stFormSubmitButton"] button:hover {
-    background: #FFFFFF !important;
-    color: #0A0A0B !important;
-    transform: translateY(-2px);
-    box-shadow: 0 6px 22px rgba(255,255,255,0.15) !important;
+[data-testid="stChatInputSubmitButton"]:hover {
+    background-color: #FFFFFF !important;
 }
 </style>
 """
@@ -160,21 +163,8 @@ for message in st.session_state.messages:
         if message.get("sources"):
             st.caption("Sources: " + ", ".join(message["sources"]))
 
-with st.form("ask_form", clear_on_submit=True):
-    input_col, button_col = st.columns([5, 1])
-    with input_col:
-        typed_question = st.text_input(
-            "Ask a question",
-            placeholder="Ask a question…",
-            label_visibility="collapsed",
-        )
-    with button_col:
-        asked = st.form_submit_button("Ask", use_container_width=True)
-
-query = None
-if asked and typed_question.strip():
-    query = typed_question.strip()
-elif "pending_question" in st.session_state:
+query = st.chat_input("Ask a question…")
+if not query and "pending_question" in st.session_state:
     query = st.session_state.pop("pending_question")
 
 if query:
@@ -204,4 +194,3 @@ if query:
     st.session_state.messages.append(
         {"role": "assistant", "content": answer, "sources": used_sources}
     )
-    st.rerun()
