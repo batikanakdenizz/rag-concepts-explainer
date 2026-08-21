@@ -1,9 +1,7 @@
 import streamlit as st
 
 from rag_core import (
-    build_context,
-    build_messages,
-    find_relevant,
+    answer_query,
     initialize_manager,
     load_chat_model,
     load_chunks_from_database,
@@ -135,11 +133,11 @@ def load_pipeline():
     manager = initialize_manager()
     embedding_model, embedding_client = load_embedding_model(manager)
     chat_model, chat_client = load_chat_model(manager)
-    documents, doc_embeddings, sources = load_chunks_from_database()
-    return embedding_client, chat_client, documents, doc_embeddings, sources
+    knowledge_base = load_chunks_from_database()
+    return embedding_client, chat_client, knowledge_base
 
 
-embedding_client, chat_client, documents, doc_embeddings, sources = load_pipeline()
+embedding_client, chat_client, knowledge_base = load_pipeline()
 
 st.title("RAG, Explained")
 st.caption(
@@ -172,25 +170,12 @@ if query:
     with st.chat_message("user"):
         st.markdown(query)
 
-    # Embed the query and retrieve the most relevant chunks.
-    query_response = embedding_client.generate_embedding(query)
-    query_embedding = query_response.data[0].embedding
-    results = find_relevant(query_embedding, doc_embeddings, top_k=2)
-    context = build_context(documents, sources, results)
-    messages = build_messages(query, context)
-    used_sources = list(dict.fromkeys(sources[i] for i, _ in results))
-
-    def stream_answer():
-        for chunk in chat_client.complete_streaming_chat(messages):
-            if chunk.choices:
-                content = chunk.choices[0].delta.content
-                if content:
-                    yield content
+    answer = answer_query(query, embedding_client, chat_client, knowledge_base)
 
     with st.chat_message("assistant"):
-        answer = st.write_stream(stream_answer())
-        st.caption("Sources: " + ", ".join(used_sources))
+        text = st.write_stream(answer.stream)
+        st.caption("Sources: " + ", ".join(answer.sources))
 
     st.session_state.messages.append(
-        {"role": "assistant", "content": answer, "sources": used_sources}
+        {"role": "assistant", "content": text, "sources": answer.sources}
     )

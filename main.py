@@ -1,8 +1,6 @@
 from rag_core import (
     DATABASE_FILE,
-    build_context,
-    build_messages,
-    find_relevant,
+    answer_query,
     initialize_manager,
     load_chat_model,
     load_chunks_from_database,
@@ -19,8 +17,8 @@ def main():
     )
     print()
 
-    documents, doc_embeddings, sources = load_chunks_from_database()
-    print(f"Loaded {len(documents)} chunks from '{DATABASE_FILE}'.")
+    knowledge_base = load_chunks_from_database()
+    print(f"Loaded {len(knowledge_base.documents)} chunks from '{DATABASE_FILE}'.")
 
     chat_model, chat_client = load_chat_model(
         manager,
@@ -46,22 +44,11 @@ def main():
         if not query or query.lower() == "quit":
             break
 
-        # Embed the query
-        query_response = embedding_client.generate_embedding(query)
-        query_embedding = query_response.data[0].embedding
+        answer = answer_query(query, embedding_client, chat_client, knowledge_base)
 
-        # Retrieve the most relevant documents
-        results = find_relevant(query_embedding, doc_embeddings, top_k=2)
-        context = build_context(documents, sources, results)
-        messages = build_messages(query, context)
-
-        # Stream the response
         print("Answer: ", end="", flush=True)
-        for chunk in chat_client.complete_streaming_chat(messages):
-            if chunk.choices:
-                content = chunk.choices[0].delta.content
-                if content:
-                    print(content, end="", flush=True)
+        for piece in answer.stream:
+            print(piece, end="", flush=True)
         print("\n")
 
     # Clean up

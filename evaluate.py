@@ -1,9 +1,7 @@
 from datetime import datetime
 
 from rag_core import (
-    build_context,
-    build_messages,
-    find_relevant,
+    answer_query,
     initialize_manager,
     load_chat_model,
     load_chunks_from_database,
@@ -48,47 +46,36 @@ def looks_like_refusal(answer):
     return any(phrase in lowered for phrase in REFUSAL_PHRASES)
 
 
-def run_question(query, embedding_client, chat_client, documents, doc_embeddings, sources):
-    query_response = embedding_client.generate_embedding(query)
-    query_embedding = query_response.data[0].embedding
+def run_question(query, embedding_client, chat_client, knowledge_base):
+    answer = answer_query(query, embedding_client, chat_client, knowledge_base)
 
-    results = find_relevant(query_embedding, doc_embeddings, top_k=2)
-    best_score = results[0][1] if results else 0.0
-    context = build_context(documents, sources, results)
-    used_sources = list(dict.fromkeys(sources[i] for i, _ in results))
-    messages = build_messages(query, context)
-
-    answer_parts = []
-    for chunk in chat_client.complete_streaming_chat(messages):
-        if chunk.choices:
-            content = chunk.choices[0].delta.content
-            if content:
-                answer_parts.append(content)
-    answer = "".join(answer_parts).strip()
+    # The report needs the whole reply at once, so the stream that the CLI and the
+    # web UI render live is collected into a single string here.
+    text = "".join(answer.stream).strip()
 
     return {
         "query": query,
-        "best_score": best_score,
-        "sources": used_sources,
-        "answer": answer,
-        "refused": looks_like_refusal(answer),
+        "best_score": answer.best_score,
+        "sources": answer.sources,
+        "answer": text,
+        "refused": looks_like_refusal(text),
     }
 
 
 def main():
     manager = initialize_manager()
     _, embedding_client = load_embedding_model(manager)
-    documents, doc_embeddings, sources = load_chunks_from_database()
+    knowledge_base = load_chunks_from_database()
     _, chat_client = load_chat_model(manager)
 
-    print(f"Loaded {len(documents)} chunks. Running evaluation...\n")
+    print(f"Loaded {len(knowledge_base.documents)} chunks. Running evaluation...\n")
 
     answerable_results = [
-        run_question(q, embedding_client, chat_client, documents, doc_embeddings, sources)
+        run_question(q, embedding_client, chat_client, knowledge_base)
         for q in ANSWERABLE_QUESTIONS
     ]
     unanswerable_results = [
-        run_question(q, embedding_client, chat_client, documents, doc_embeddings, sources)
+        run_question(q, embedding_client, chat_client, knowledge_base)
         for q in UNANSWERABLE_QUESTIONS
     ]
 
