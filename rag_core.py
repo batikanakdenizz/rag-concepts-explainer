@@ -2,7 +2,6 @@ import json
 import math
 import os
 import sqlite3
-import sys
 from collections import namedtuple
 
 from foundry_local_sdk import Configuration, FoundryLocalManager
@@ -39,10 +38,18 @@ KnowledgeBase = namedtuple("KnowledgeBase", "documents embeddings sources")
 Answer = namedtuple("Answer", "sources best_score grounded stream")
 
 
+class RagError(Exception):
+    """A setup problem the user can act on.
+
+    Raised instead of letting the underlying error escape, so the entry points can
+    print one clear sentence rather than a traceback from inside the SDK.
+    """
+
+
 def load_chunks_from_database():
     """Load pre-computed chunks and embeddings from the SQLite database."""
     if not os.path.exists(DATABASE_FILE):
-        sys.exit(
+        raise RagError(
             f"'{DATABASE_FILE}' not found. Run 'python ingest.py' first to build the knowledge base."
         )
 
@@ -78,24 +85,40 @@ def find_relevant(query_embedding, doc_embeddings, top_k=TOP_K):
 
 def initialize_manager():
     """Start the Foundry Local SDK and return the manager instance."""
-    config = Configuration(app_name="foundry_local_rag")
-    FoundryLocalManager.initialize(config)
-    return FoundryLocalManager.instance
+    try:
+        config = Configuration(app_name="foundry_local_rag")
+        FoundryLocalManager.initialize(config)
+        return FoundryLocalManager.instance
+    except Exception as error:
+        raise RagError(
+            "Could not start Foundry Local. Check that the SDK for this platform is "
+            "installed, as described in the Setup section of the README."
+        ) from error
+
+
+def download_and_load_model(manager, model_name, on_progress):
+    """Fetch one model from the catalog and load it into memory."""
+    try:
+        model = manager.catalog.get_model(model_name)
+        model.download(on_progress or (lambda p: None))
+        model.load()
+        return model
+    except Exception as error:
+        raise RagError(
+            f"Could not download or load the model '{model_name}'. The first run needs "
+            "an internet connection and enough free disk space; later runs work offline."
+        ) from error
 
 
 def load_embedding_model(manager, on_progress=None):
     """Download and load the embedding model, returning (model, client)."""
-    embedding_model = manager.catalog.get_model(EMBEDDING_MODEL_NAME)
-    embedding_model.download(on_progress or (lambda p: None))
-    embedding_model.load()
+    embedding_model = download_and_load_model(manager, EMBEDDING_MODEL_NAME, on_progress)
     return embedding_model, embedding_model.get_embedding_client()
 
 
 def load_chat_model(manager, on_progress=None):
     """Download and load the chat model, returning (model, client)."""
-    chat_model = manager.catalog.get_model(CHAT_MODEL_NAME)
-    chat_model.download(on_progress or (lambda p: None))
-    chat_model.load()
+    chat_model = download_and_load_model(manager, CHAT_MODEL_NAME, on_progress)
     return chat_model, chat_model.get_chat_client()
 
 

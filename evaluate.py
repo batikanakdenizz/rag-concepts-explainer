@@ -2,6 +2,7 @@ from datetime import datetime
 
 from rag_core import (
     SIMILARITY_THRESHOLD,
+    RagError,
     answer_query,
     initialize_manager,
     load_chat_model,
@@ -164,4 +165,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except RagError as error:
+        raise SystemExit(str(error))

@@ -1,6 +1,7 @@
 import streamlit as st
 
 from rag_core import (
+    RagError,
     answer_query,
     initialize_manager,
     load_chat_model,
@@ -137,7 +138,12 @@ def load_pipeline():
     return embedding_client, chat_client, knowledge_base
 
 
-embedding_client, chat_client, knowledge_base = load_pipeline()
+try:
+    embedding_client, chat_client, knowledge_base = load_pipeline()
+except RagError as error:
+    # Streamlit would otherwise render the raw traceback in the browser.
+    st.error(str(error))
+    st.stop()
 
 st.title("RAG, Explained")
 st.caption(

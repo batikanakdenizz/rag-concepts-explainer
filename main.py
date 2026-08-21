@@ -1,5 +1,6 @@
 from rag_core import (
     DATABASE_FILE,
+    RagError,
     answer_query,
     initialize_manager,
     load_chat_model,
@@ -58,4 +59,8 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except RagError as error:
+        # Setup problems are reported as one sentence, not an SDK traceback.
+        raise SystemExit(str(error))
