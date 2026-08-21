@@ -174,7 +174,8 @@ if query:
 
     with st.chat_message("assistant"):
         text = st.write_stream(answer.stream)
-        st.caption("Sources: " + ", ".join(answer.sources))
+        if answer.sources:
+            st.caption("Sources: " + ", ".join(answer.sources))
 
     st.session_state.messages.append(
         {"role": "assistant", "content": text, "sources": answer.sources}

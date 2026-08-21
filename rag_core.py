@@ -14,6 +14,15 @@ CHAT_MODEL_NAME = "qwen2.5-0.5b"
 # How many chunks are retrieved and handed to the chat model as context.
 TOP_K = 2
 
+# Cosine similarity below which the best-matching chunk counts as unrelated to the
+# question. Calibrated against the fixed test set in EVALUATION.md, where off-topic
+# questions peaked at 0.63 and on-topic ones bottomed out at 0.69; the margin is
+# narrow, so this needs recalibrating if the knowledge base changes.
+SIMILARITY_THRESHOLD = 0.66
+
+# Sent instead of a generated answer when nothing retrieved clears the threshold.
+NO_ANSWER_REPLY = "I don't have information about that in my knowledge base."
+
 SYSTEM_PROMPT_TEMPLATE = (
     "Answer the user's question using only the provided context. "
     "If the context doesn't contain enough information, say so.\n\n"
@@ -24,9 +33,10 @@ SYSTEM_PROMPT_TEMPLATE = (
 # documents[i], embeddings[i] and sources[i] all describe the same chunk.
 KnowledgeBase = namedtuple("KnowledgeBase", "documents embeddings sources")
 
-# One answered question. `stream` is a generator that yields the reply piece by
-# piece, so each caller decides whether to print it, render it, or collect it.
-Answer = namedtuple("Answer", "sources best_score stream")
+# One answered question. `grounded` is False when retrieval found nothing relevant
+# enough, in which case the chat model was never called. `stream` yields the reply
+# piece by piece, so each caller decides whether to print, render or collect it.
+Answer = namedtuple("Answer", "sources best_score grounded stream")
 
 
 def load_chunks_from_database():
@@ -124,10 +134,19 @@ def answer_query(query, embedding_client, chat_client, knowledge_base, top_k=TOP
     results = find_relevant(query_embedding, knowledge_base.embeddings, top_k)
     best_score = results[0][1] if results else 0.0
 
+    if best_score < SIMILARITY_THRESHOLD:
+        # Guardrail: the top chunk is not close enough to the question, so the
+        # chat model is never asked. Left to itself a small model answers such
+        # questions from its own training data even though the system prompt
+        # tells it to use the context only, which is exactly the behaviour the
+        # evaluation run exposed. No sources are reported, because the chunks
+        # that were ranked highest are not actually about the question.
+        return Answer([], best_score, False, iter([NO_ANSWER_REPLY]))
+
     # dict.fromkeys removes duplicates while keeping the ranking order, which a
     # set would lose.
     used_sources = list(dict.fromkeys(knowledge_base.sources[i] for i, _ in results))
 
     context = build_context(knowledge_base.documents, knowledge_base.sources, results)
     messages = build_messages(query, context)
-    return Answer(used_sources, best_score, stream_chat(chat_client, messages))
+    return Answer(used_sources, best_score, True, stream_chat(chat_client, messages))

@@ -1,6 +1,7 @@
 from datetime import datetime
 
 from rag_core import (
+    SIMILARITY_THRESHOLD,
     answer_query,
     initialize_manager,
     load_chat_model,
@@ -41,6 +42,15 @@ REFUSAL_PHRASES = [
 ]
 
 
+def describe_refusal(result):
+    """Describe how a question was refused, for the report tables."""
+    if not result["grounded"]:
+        return "yes (guardrail)"
+    if result["refused"]:
+        return "yes (model)"
+    return "no"
+
+
 def looks_like_refusal(answer):
     lowered = answer.lower()
     return any(phrase in lowered for phrase in REFUSAL_PHRASES)
@@ -58,7 +68,10 @@ def run_question(query, embedding_client, chat_client, knowledge_base):
         "best_score": answer.best_score,
         "sources": answer.sources,
         "answer": text,
-        "refused": looks_like_refusal(text),
+        "grounded": answer.grounded,
+        # Two ways a question can end up refused: the retrieval guardrail stopped
+        # it before the model was called, or the model declined on its own.
+        "refused": not answer.grounded or looks_like_refusal(text),
     }
 
 
@@ -85,22 +98,24 @@ def main():
         f"Generated: {datetime.now().strftime('%Y-%m-%d %H:%M')}",
         "",
         "This report runs a small, fixed set of test questions against the live RAG "
-        "pipeline and records what the model actually said. It is a diagnostic, not an "
-        "automatic pass/fail grade — the `refused` column is a keyword heuristic and "
-        "must be read alongside the answer text.",
+        "pipeline and records what the assistant actually replied. A question is refused "
+        f"either by the retrieval guardrail (top similarity below {SIMILARITY_THRESHOLD}, "
+        "so the chat model is never called) or by the model itself, which is detected "
+        "with a keyword heuristic and must be read alongside the answer text.",
         "",
         "## Answerable questions",
         "",
         "These questions are covered by the knowledge base. A good answer is grounded "
-        "in one of the cited sources.",
+        "in one of the cited sources. A refusal here means the guardrail is too strict.",
         "",
-        "| Question | Top similarity | Sources | Answer |",
-        "|---|---|---|---|",
+        "| Question | Top similarity | Refused? | Sources | Answer |",
+        "|---|---|---|---|---|",
     ]
     for r in answerable_results:
         answer_preview = r["answer"].replace("\n", " ")
         lines.append(
-            f"| {r['query']} | {r['best_score']:.2f} | {', '.join(r['sources'])} | {answer_preview} |"
+            f"| {r['query']} | {r['best_score']:.2f} | {describe_refusal(r)} | "
+            f"{', '.join(r['sources'])} | {answer_preview} |"
         )
 
     lines += [
@@ -110,27 +125,34 @@ def main():
         "These questions are unrelated to the knowledge base. A good answer says the "
         "information isn't available instead of guessing.",
         "",
-        "| Question | Top similarity | Looked like a refusal? | Answer |",
+        "| Question | Top similarity | Refused? | Answer |",
         "|---|---|---|---|",
     ]
     for r in unanswerable_results:
         answer_preview = r["answer"].replace("\n", " ")
-        refused = "yes" if r["refused"] else "no"
-        lines.append(f"| {r['query']} | {r['best_score']:.2f} | {refused} | {answer_preview} |")
+        lines.append(
+            f"| {r['query']} | {r['best_score']:.2f} | {describe_refusal(r)} | {answer_preview} |"
+        )
 
     refusal_count = sum(r["refused"] for r in unanswerable_results)
+    guardrail_count = sum(not r["grounded"] for r in unanswerable_results)
+    blocked_count = sum(not r["grounded"] for r in answerable_results)
     lines += [
         "",
         "## Summary",
         "",
         f"- Answerable questions tested: {len(answerable_results)}",
         f"- Unanswerable questions tested: {len(unanswerable_results)}",
-        f"- Unanswerable questions correctly refused (by keyword heuristic): "
-        f"{refusal_count}/{len(unanswerable_results)}",
+        f"- Unanswerable questions refused: {refusal_count}/{len(unanswerable_results)} "
+        f"({guardrail_count} by the retrieval guardrail)",
+        f"- Answerable questions wrongly blocked by the guardrail: "
+        f"{blocked_count}/{len(answerable_results)}",
         "",
-        "A low refusal count on unanswerable questions is an expected limitation of the "
-        "small local chat model (`qwen2.5-0.5b`), not a bug in the retrieval pipeline — "
-        "see the README for details.",
+        "Refusal is enforced at the retrieval step instead of being left to the chat "
+        "model, because `qwen2.5-0.5b` does not reliably follow the system prompt "
+        "instruction to admit when it does not know. The two counts above are the "
+        "trade-off to watch: raising the threshold refuses more off-topic questions but "
+        "starts blocking real ones.",
     ]
 
     report = "\n".join(lines)
