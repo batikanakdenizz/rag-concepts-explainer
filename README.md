@@ -50,7 +50,8 @@ EVALUATION.md            Generated evaluation report (see below)
 
 - Windows, macOS, or Linux with at least 8 GB of RAM
 - Python 3.11+
-- [Foundry Local](https://learn.microsoft.com/en-us/azure/foundry-local/get-started) installed (the Python SDK below installs the client; Foundry Local itself downloads models on first use — no Azure account or GPU required)
+
+No separate Foundry Local install or Azure account is required — the SDK manages model download, caching, and inference itself.
 
 ## Setup
 
@@ -58,7 +59,7 @@ EVALUATION.md            Generated evaluation report (see below)
 pip install -r requirements.txt
 ```
 
-`requirements.txt` installs the Windows build of the Foundry Local SDK (`foundry-local-sdk-winml`); use the cross-platform `foundry-local-sdk` package instead on macOS/Linux.
+`requirements.txt` installs the Windows build of the Foundry Local SDK (`foundry-local-sdk-winml`). On macOS/Linux, replace it with the cross-platform `foundry-local-sdk` package instead.
 
 ## Usage
 
